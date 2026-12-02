@@ -53,6 +53,7 @@ fun HomeScreen(
     onShuffleDeck: () -> Unit,
     onResetDeck: () -> Unit,
     onRunReading: () -> Unit,
+    onSignOut: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
@@ -74,9 +75,18 @@ fun HomeScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             Surface(tonalElevation = 4.dp, color = MaterialTheme.colorScheme.surface) {
-                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 20.dp)) {
-                    Text("Tarot de Individuación", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-                    Text("Vía Jodorowsky · Jung", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("Tarot de Individuación", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                        Text("Vía Jodorowsky · Jung", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                    TextButton(onClick = onSignOut) {
+                        Text("Salir", color = MaterialTheme.colorScheme.outline)
+                    }
                 }
             }
         }

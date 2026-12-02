@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.jungtarot.app.data.SpreadType
 import com.jungtarot.app.data.TarotCard
 import com.jungtarot.app.data.TarotRepository
-import com.jungtarot.app.domain.ReadingApiService
 import com.jungtarot.app.domain.ReadingEngine
 import com.jungtarot.app.domain.ReadingRequest
 import com.jungtarot.app.domain.TarotReading
@@ -31,7 +30,7 @@ data class HomeUiState(
 class HomeViewModel(
     private val repository: TarotRepository = TarotRepository()
 ) : ViewModel() {
-    private val readingEngine = ReadingEngine(repository, ReadingApiService(repository))
+    private val readingEngine = ReadingEngine(repository)
 
     private val _state = MutableStateFlow(HomeUiState(deckOrder = repository.getAllCards().shuffled()))
     val state: StateFlow<HomeUiState> = _state
@@ -90,21 +89,29 @@ class HomeViewModel(
         if (!snapshot.canRunReading || snapshot.isLoading) return
         _state.value = snapshot.copy(isLoading = true, event = null)
         viewModelScope.launch {
-            val result = readingEngine.run(
-                ReadingRequest(
-                    spreadType = snapshot.spreadType,
-                    cardIds = snapshot.selectedCards.map { it.id },
-                    accessToken = accessToken
+            try {
+                val result = readingEngine.run(
+                    ReadingRequest(
+                        spreadType = snapshot.spreadType,
+                        cardIds = snapshot.selectedCards.map { it.id },
+                        accessToken = accessToken
+                    )
                 )
-            )
-            val error = result.exceptionOrNull()
-            _state.value = if (error != null) {
-                snapshot.copy(isLoading = false, event = HomeEvent.Error(error.message ?: "Se produjo un error"))
-            } else {
-                result.getOrThrow().let { reading ->
-                    _currentReading.value = reading
-                    snapshot.copy(isLoading = false, event = HomeEvent.ReadingReady)
+                val error = result.exceptionOrNull()
+                _state.value = if (error != null) {
+                    snapshot.copy(isLoading = false, event = HomeEvent.Error(error.message ?: "Se produjo un error"))
+                } else {
+                    result.getOrThrow().let { reading ->
+                        _currentReading.value = reading
+                        snapshot.copy(isLoading = false, event = HomeEvent.ReadingReady)
+                    }
                 }
+            } catch (e: Exception) {
+                // Never leave isLoading stuck if something unexpected escapes the engine
+                _state.value = snapshot.copy(
+                    isLoading = false,
+                    event = HomeEvent.Error(e.message ?: "Se produjo un error inesperado")
+                )
             }
         }
     }

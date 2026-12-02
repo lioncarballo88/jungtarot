@@ -42,7 +42,7 @@ fun ResultScreen(reading: TarotReading, onRestart: () -> Unit, modifier: Modifie
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = reading.cardDetails.joinToString(" · ") { it.card.name },
+                text = reading.displayNames.joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary
             )

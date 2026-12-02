@@ -3,12 +3,19 @@ package com.jungtarot.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -43,11 +50,21 @@ class MainActivity : ComponentActivity() {
                 val authState by authViewModel.state.collectAsState()
                 val session = authState.session
 
-                if (session == null) {
-                    val context = androidx.compose.ui.platform.LocalContext.current
-                    LoginScreen(state = authState, onSignIn = { authViewModel.signIn(context) })
-                } else {
-                    TarotApp(accessToken = session.accessToken)
+                when {
+                    authState.isRestoring -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    }
+                    session == null -> {
+                        val context = LocalContext.current
+                        LoginScreen(state = authState, onSignIn = { authViewModel.signIn(context) })
+                    }
+                    else -> TarotApp(
+                        accessToken = session.accessToken,
+                        onSignOut = authViewModel::signOut
+                    )
                 }
             }
         }
@@ -55,7 +72,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun TarotApp(accessToken: String) {
+private fun TarotApp(accessToken: String, onSignOut: () -> Unit) {
     val navController = rememberNavController()
     val viewModel: HomeViewModel = viewModel()
     val state by viewModel.state.collectAsState()
@@ -82,6 +99,7 @@ private fun TarotApp(accessToken: String) {
                 onShuffleDeck = viewModel::onShuffleDeck,
                 onResetDeck = viewModel::onResetDeck,
                 onRunReading = { viewModel.runReading(accessToken) },
+                onSignOut = onSignOut,
                 snackbarHostState = snackbarHostState
             )
         }

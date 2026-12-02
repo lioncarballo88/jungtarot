@@ -3,14 +3,18 @@
 The app never talks to DeepSeek directly. It calls a Supabase Edge Function that:
 
 1. Validates the user's Supabase JWT.
-2. Checks the user's plan (`free` / `subscriber`) and the free-reading quota.
-3. Calls DeepSeek with the key stored **only** in Supabase secrets.
-4. Records the reading so the quota can be enforced.
+2. Builds the prompt **server-side** from the spread type and card ids, so a modified
+   client cannot use the function as a general-purpose LLM proxy.
+3. Atomically claims a reading slot (`claim_reading` RPC), enforcing the free quota even
+   under concurrent requests.
+4. Calls DeepSeek with the key stored **only** in Supabase secrets.
+5. Marks the reading `completed` (or `failed`, which does not consume quota).
 
 ```
 App Android ──► Supabase Edge Function (generate-reading)
                   ├── Auth: valida JWT del usuario
-                  ├── Cuota: 1 lectura gratis, ilimitadas para suscriptores
+                  ├── Prompt: se construye en el servidor (solo spreadType + cardIds)
+                  ├── Cuota: claim_reading atómico (1 gratis, ilimitadas para suscriptores)
                   └── DeepSeek API (la key vive solo aquí)
 ```
 
@@ -31,7 +35,9 @@ Open **SQL Editor → New query**, paste the contents of
 [`supabase/migrations/20261202000000_usage_and_entitlements.sql`](supabase/migrations/20261202000000_usage_and_entitlements.sql)
 and run it.
 
-This creates `profiles`, `entitlements` and `readings` with Row Level Security so each user can only read their own rows. Writes happen only through the function.
+This creates `profiles`, `entitlements` and `readings` with Row Level Security so each user can only read their own rows, plus the `claim_reading` function that serializes quota checks per user. Writes happen only through the function.
+
+> Safe to re-run on an existing project: it upgrades the schema in place (adds `readings.status` and `claim_reading`).
 
 ## 3. Store the DeepSeek key as a secret
 
@@ -73,10 +79,11 @@ curl -X POST "https://YOUR_PROJECT_REF.supabase.co/functions/v1/generate-reading
   -H "Authorization: Bearer USER_ACCESS_TOKEN" \
   -H "apikey: YOUR_ANON_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"spreadType":"LA_CRUZ","prompt":"Responde solo: OK"}'
+  -d '{"spreadType":"LA_CRUZ","cardIds":["major_17_star","major_19_sun","major_18_moon"]}'
 ```
 
-Expected: `{"text":"OK","plan":"free"}` the first time, then `{"error":"quota_exhausted"}` (HTTP 402).
+Expected: `{"text":"..."}` the first time, then `{"error":"quota_exhausted"}` (HTTP 402).
+Invalid spreads or card ids return `400` (`invalid_spread` / `invalid_cards`).
 
 ## 6. Point the app at the backend
 
@@ -120,13 +127,21 @@ group by u.email order by readings desc;
 
 When Play Billing is added, a new function (e.g. `play-webhook`) will verify the purchase server-side and write the same `entitlements` row — the quota logic does not change.
 
-## 8. Auth (next step)
+## 8. Auth
 
-The app currently sends an empty token, so the backend responds `401` and the UI shows "Tu sesión expiró". To enable real usage:
+The app signs in with Google (Credential Manager) and sends the Supabase access token to the
+backend. The session is stored encrypted on the device and refreshed on startup.
 
-1. **Google Cloud Console** → create an **Android** OAuth client with your app's package name and SHA‑1 (debug and release keystores differ — add both).
-2. **Supabase → Authentication → Providers → Google** → enable and paste the client ID.
-3. In the app, sign in with the Google ID token and send the resulting Supabase access token to `HomeViewModel.runReading(accessToken)`.
+Setup:
+
+1. **Google Cloud Console → Google Auth Platform → Clients** → create:
+   - **Android** client: package `com.jungtarot.app` + the SHA‑1 of your keystore
+     (debug and release keystores differ — add both).
+   - **Web application** client with redirect URI
+     `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`.
+2. **Supabase → Authentication → Providers → Google** → enable, paste the **Web** client ID and secret.
+3. Put the **Web** client ID in `local.properties` as `google.web.client.id`.
+4. Add your Google account under **Audience → Test users** while the app is unverified.
 
 ## Files
 

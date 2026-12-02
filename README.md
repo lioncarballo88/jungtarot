@@ -102,8 +102,8 @@ app/src/main/java/com/jungtarot/app/
    ./gradlew installDebug
    ```
 
-> **Auth status:** the app still sends an empty token, so the backend answers `401` until Google Sign-In is
-> wired up (see [server/README.md](server/README.md#8-auth-next-step)). The build and UI work without it.
+> **Auth:** the app signs in with Google (Credential Manager) and keeps the session encrypted on the device,
+> refreshing it on startup. See [server/README.md](server/README.md#8-auth) for the Google Cloud + Supabase setup.
 
 ---
 
@@ -114,9 +114,10 @@ Model: **1 free reading, then a subscription** (recommended over pay-per-reading
 | Piece | Status |
 |---|---|
 | Backend proxy (key never in the APK) | ✅ `server/` |
-| Free-reading quota (1 per user) | ✅ enforced in the Edge Function |
+| Free-reading quota (1 per user, atomic) | ✅ `claim_reading` RPC |
+| Prompt built server-side (no client injection) | ✅ Edge Function |
 | Subscription entitlement (`entitlements` table) | ✅ manual grant via SQL |
-| Google Sign-In | ⏳ next |
+| Google Sign-In + persisted session | ✅ |
 | Google Play Billing (subscription + free trial) | ⏳ next |
 
 > PayPal **cannot** be used inside the app for digital content: Google Play requires Play Billing.
@@ -135,7 +136,6 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for a detailed breakdown of the MVVM arch
 - [ ] 56 Minor Arcana cards
 - [ ] Card images (Tarot de Marseille classic)
 - [ ] Reading history with DeepSeek context memory
-- [ ] Google Sign-In
 - [ ] Google Play Billing (subscription with free trial)
 - [ ] Daily card feature
 - [ ] Localization (English)

@@ -7,7 +7,9 @@ sealed class ReadingError(message: String) : Throwable(message) {
     class InvalidSpreadSize : ReadingError("La selección de cartas no coincide con la tirada.")
     class UnknownCard : ReadingError("Una o más cartas no están disponibles en el mazo.")
     class Backend(message: String) : ReadingError(message)
-    class QuotaExhausted : ReadingError("Has usado tu lectura gratuita. Suscríbete para seguir consultando el oráculo.")
+    class QuotaExhausted : ReadingError(
+        "Ya usaste tu lectura gratuita. Suscríbete para seguir consultando el oráculo cuando quieras."
+    )
 }
 
 data class ReadingRequest(
@@ -18,5 +20,6 @@ data class ReadingRequest(
 
 data class TarotReading(
     val response: String,
-    val cardDetails: List<CardMetadata>
+    val cardDetails: List<CardMetadata>,
+    val displayNames: List<String> = cardDetails.map { it.card.name }
 )
