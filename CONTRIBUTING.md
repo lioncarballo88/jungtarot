@@ -45,16 +45,16 @@ This project adheres to a code of conduct that all contributors are expected to 
    git remote add upstream https://github.com/lioncarballo88/jungtarot.git
    ```
 
-3. **Configure Secrets (Gemini API Key)**
+3. **Configure Secrets (DeepSeek API Key)**
    
-   The project uses the [Secrets Gradle Plugin](https://developers.google.com/maps/documentation/android-sdk/secrets-gradle-plugin) for secure secret management.
+   Secrets are injected at build time from `local.properties` into `BuildConfig`.
    
    ```bash
    # Copy the template file
    cp local.properties.template local.properties
    
-   # Edit local.properties and add your Gemini API key
-   # Get your key from: https://ai.google.dev/
+   # Edit local.properties and add your DeepSeek API key
+   # Get your key from: https://platform.deepseek.com/api_keys
    ```
    
    **Important**: Never commit `local.properties` to version control. It's already in `.gitignore`.

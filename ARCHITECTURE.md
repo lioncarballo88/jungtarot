@@ -21,7 +21,7 @@ Jung Tarot follows **MVVM (Model-View-ViewModel)** with a clean separation into 
                  │ calls
 ┌────────────────▼────────────────────┐
 │           Domain Layer              │
-│  ReadingEngine → GeminiService      │
+│  ReadingEngine → ReadingApiService │
 │  Validates input, calls AI API      │
 └────────────────┬────────────────────┘
                  │ reads
@@ -52,21 +52,34 @@ Jung Tarot follows **MVVM (Model-View-ViewModel)** with a clean separation into 
 **`ReadingEngine`** is the single entry point for generating a reading. It:
 1. Validates that the number of selected cards matches the spread
 2. Resolves card IDs to full `CardMetadata` objects
-3. Delegates to `GeminiService` for AI generation
+3. Delegates to `ReadingApiService` for AI generation
 
-**`GeminiService`** wraps the Gemini SDK. Key decisions:
-- The system prompt encodes the full Jodorowsky + Jung interpretive framework
-- The user prompt provides card positions and names in Spanish
-- Retry logic with exponential backoff (2s, 4s, 8s) handles transient network failures
-- All exceptions are caught and returned as user-facing Spanish strings — the service never throws
+**`ReadingApiService`** calls the Jung Tarot backend (a Supabase Edge Function) over HTTP with OkHttp. Key decisions:
+- The DeepSeek key lives **only** in Supabase secrets — it is never shipped in the APK
+- The request carries the user's Supabase JWT so the backend can enforce the free-reading quota and subscription plan
+- The prompt (interpretive framework + card positions in Spanish) is built client-side and sent as plain text
+- Retry logic with exponential backoff (2s, 4s, 8s) handles transient network failures and 5xx errors; `401` and `402` are not retried
+- Errors are mapped to user-facing Spanish strings — the service never throws
 
 **`ReadingModels`** contains only plain data classes (`ReadingRequest`, `TarotReading`, `ReadingError`). No logic lives here.
 
 ---
 
+## Backend
+
+`server/` holds the Supabase Edge Function `generate-reading` and the SQL migration:
+1. Validates the user JWT against Supabase Auth
+2. Looks up the `entitlements` row (`free` / `subscriber`) and counts `readings`
+3. Rejects free users past their quota with `402`
+4. Calls DeepSeek and records the reading
+
+See [server/README.md](server/README.md) for setup.
+
+---
+
 ## ViewModel Layer
 
-**`HomeViewModel`** owns a single `TarotRepository` instance shared with `ReadingEngine` and `GeminiService` — no duplicate instantiation.
+**`HomeViewModel`** owns a single `TarotRepository` instance shared with `ReadingEngine` and `ReadingApiService` — no duplicate instantiation.
 
 State is split into two `StateFlow`s intentionally:
 - `state: StateFlow<HomeUiState>` — transient UI state (selected cards, loading, one-shot events)
@@ -95,4 +108,4 @@ The dependency graph is shallow (one repository, one service, one engine). Manua
 StateFlow integrates naturally with Kotlin coroutines and Compose's `collectAsState()`. It also has a well-defined initial value, which eliminates null-safety boilerplate.
 
 **Why is the AI prompt in the domain layer, not a resource file?**
-The system prompt is tightly coupled to the domain logic (it references specific archetypes and interpretation rules). Keeping it in `GeminiService` makes it easier to version and test alongside the service that uses it.
+The system prompt is tightly coupled to the domain logic (it references specific archetypes and interpretation rules). Keeping it in `ReadingApiService` makes it easier to version and test alongside the service that uses it.

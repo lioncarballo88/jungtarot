@@ -1,0 +1,5 @@
+project_id = "YOUR_PROJECT_REF"
+
+[functions.generate-reading]
+# The function validates the user JWT itself so it can return a proper 401 JSON body
+verify_jwt = false

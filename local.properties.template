@@ -7,10 +7,17 @@
 # - Passwords
 # - Tokens
 
-# Gemini API Key
-# Get your key from: https://ai.google.dev/
-# This key will be automatically exposed to BuildConfig.GEMINI_API_KEY
-gemini.api.key=YOUR_GEMINI_API_KEY_HERE
+# Backend (Supabase Edge Function) configuration
+# Deploy the function from /server (see server/README.md) and paste its URL here.
+# The DeepSeek API key lives ONLY in Supabase secrets, never in this file or the app.
+supabase.url=https://YOUR_PROJECT_REF.supabase.co
+backend.url=https://YOUR_PROJECT_REF.supabase.co/functions/v1/generate-reading
+
+# Supabase publishable/anon key (safe to ship in the app; it only identifies the project)
+supabase.anon.key=YOUR_SUPABASE_ANON_KEY
+
+# Google OAuth "Web application" client ID (used as serverClientId by Credential Manager)
+google.web.client.id=YOUR_GOOGLE_WEB_CLIENT_ID
 
 # Optional: Android SDK path (usually auto-detected)
 # sdk.dir=/path/to/Android/Sdk

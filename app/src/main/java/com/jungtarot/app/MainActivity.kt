@@ -4,14 +4,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.compose.runtime.collectAsState
+import com.jungtarot.app.auth.AuthRepository
+import com.jungtarot.app.ui.auth.AuthViewModel
+import com.jungtarot.app.ui.auth.LoginScreen
 import com.jungtarot.app.ui.home.HomeEvent
 import com.jungtarot.app.ui.home.HomeScreen
 import com.jungtarot.app.ui.home.HomeViewModel
@@ -24,46 +30,68 @@ private const val ROUTE_RESULT = "result"
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val authRepository = AuthRepository(applicationContext)
         setContent {
             TarotTheme {
-                val navController = rememberNavController()
-                val viewModel: HomeViewModel = viewModel()
-                val state by viewModel.state.collectAsState()
-                val currentReading = viewModel.currentReading.collectAsState()
-                val snackbarHostState = remember { SnackbarHostState() }
+                val authViewModel: AuthViewModel = viewModel(
+                    factory = object : ViewModelProvider.Factory {
+                        @Suppress("UNCHECKED_CAST")
+                        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                            AuthViewModel(authRepository) as T
+                    }
+                )
+                val authState by authViewModel.state.collectAsState()
+                val session = authState.session
 
-                LaunchedEffect(state.event) {
-                    when (val event = state.event) {
-                        is HomeEvent.Error -> snackbarHostState.showSnackbar(event.message)
-                        is HomeEvent.ReadingReady -> navController.navigate(ROUTE_RESULT)
-                        null -> Unit
-                    }
-                    if (state.event != null) viewModel.onReadingConsumed()
+                if (session == null) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    LoginScreen(state = authState, onSignIn = { authViewModel.signIn(context) })
+                } else {
+                    TarotApp(accessToken = session.accessToken)
                 }
+            }
+        }
+    }
+}
 
-                NavHost(navController = navController, startDestination = ROUTE_HOME) {
-                    composable(ROUTE_HOME) {
-                        HomeScreen(
-                            state = state,
-                            catalog = viewModel.catalog,
-                            onSpreadSelected = viewModel::onSpreadSelected,
-                            onCardSelected = viewModel::onCardSelected,
-                            onCardRemoved = viewModel::onCardRemoved,
-                            onRandomSelection = viewModel::onRandomSelection,
-                            onRunReading = viewModel::runReading,
-                            snackbarHostState = snackbarHostState
-                        )
-                    }
-                    composable(ROUTE_RESULT) {
-                        val reading = currentReading.value
-                        if (reading != null) {
-                            ResultScreen(
-                                reading = reading,
-                                onRestart = { navController.popBackStack() }
-                            )
-                        }
-                    }
-                }
+@Composable
+private fun TarotApp(accessToken: String) {
+    val navController = rememberNavController()
+    val viewModel: HomeViewModel = viewModel()
+    val state by viewModel.state.collectAsState()
+    val currentReading = viewModel.currentReading.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.event) {
+        when (val event = state.event) {
+            is HomeEvent.Error -> snackbarHostState.showSnackbar(event.message)
+            is HomeEvent.ReadingReady -> navController.navigate(ROUTE_RESULT)
+            null -> Unit
+        }
+        if (state.event != null) viewModel.onReadingConsumed()
+    }
+
+    NavHost(navController = navController, startDestination = ROUTE_HOME) {
+        composable(ROUTE_HOME) {
+            HomeScreen(
+                state = state,
+                onSpreadSelected = viewModel::onSpreadSelected,
+                onCardSelected = viewModel::onCardSelected,
+                onCardRemoved = viewModel::onCardRemoved,
+                onRandomSelection = viewModel::onRandomSelection,
+                onShuffleDeck = viewModel::onShuffleDeck,
+                onResetDeck = viewModel::onResetDeck,
+                onRunReading = { viewModel.runReading(accessToken) },
+                snackbarHostState = snackbarHostState
+            )
+        }
+        composable(ROUTE_RESULT) {
+            val reading = currentReading.value
+            if (reading != null) {
+                ResultScreen(
+                    reading = reading,
+                    onRestart = { navController.popBackStack() }
+                )
             }
         }
     }

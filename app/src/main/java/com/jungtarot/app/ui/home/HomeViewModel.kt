@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.jungtarot.app.data.SpreadType
 import com.jungtarot.app.data.TarotCard
 import com.jungtarot.app.data.TarotRepository
-import com.jungtarot.app.domain.GeminiService
+import com.jungtarot.app.domain.ReadingApiService
 import com.jungtarot.app.domain.ReadingEngine
 import com.jungtarot.app.domain.ReadingRequest
 import com.jungtarot.app.domain.TarotReading
@@ -21,6 +21,7 @@ sealed class HomeEvent {
 data class HomeUiState(
     val spreadType: SpreadType = SpreadType.LA_CRUZ,
     val selectedCards: List<TarotCard> = emptyList(),
+    val deckOrder: List<TarotCard> = emptyList(),
     val isLoading: Boolean = false,
     val event: HomeEvent? = null
 ) {
@@ -30,9 +31,9 @@ data class HomeUiState(
 class HomeViewModel(
     private val repository: TarotRepository = TarotRepository()
 ) : ViewModel() {
-    private val readingEngine = ReadingEngine(repository, GeminiService(repository))
+    private val readingEngine = ReadingEngine(repository, ReadingApiService(repository))
 
-    private val _state = MutableStateFlow(HomeUiState())
+    private val _state = MutableStateFlow(HomeUiState(deckOrder = repository.getAllCards().shuffled()))
     val state: StateFlow<HomeUiState> = _state
 
     private val _currentReading = MutableStateFlow<TarotReading?>(null)
@@ -44,6 +45,7 @@ class HomeViewModel(
         _state.value = _state.value.copy(
             spreadType = spread,
             selectedCards = emptyList(),
+            deckOrder = catalog.shuffled(),
             event = null
         )
     }
@@ -69,9 +71,21 @@ class HomeViewModel(
         _state.value = _state.value.copy(selectedCards = random, event = null)
     }
 
+    fun onShuffleDeck() {
+        _state.value = _state.value.copy(deckOrder = catalog.shuffled())
+    }
+
+    fun onResetDeck() {
+        _state.value = _state.value.copy(
+            selectedCards = emptyList(),
+            deckOrder = catalog.shuffled(),
+            event = null
+        )
+    }
+
     fun onReadingConsumed() { _state.value = _state.value.copy(event = null) }
 
-    fun runReading() {
+    fun runReading(accessToken: String) {
         val snapshot = _state.value
         if (!snapshot.canRunReading || snapshot.isLoading) return
         _state.value = snapshot.copy(isLoading = true, event = null)
@@ -79,7 +93,8 @@ class HomeViewModel(
             val result = readingEngine.run(
                 ReadingRequest(
                     spreadType = snapshot.spreadType,
-                    cardIds = snapshot.selectedCards.map { it.id }
+                    cardIds = snapshot.selectedCards.map { it.id },
+                    accessToken = accessToken
                 )
             )
             val error = result.exceptionOrNull()

@@ -41,14 +41,17 @@ import com.jungtarot.app.data.SpreadType
 import com.jungtarot.app.data.TarotCard
 import com.jungtarot.app.ui.components.PrimaryButton
 
+private const val COLUMNS = 3
+
 @Composable
 fun HomeScreen(
     state: HomeUiState,
-    catalog: List<TarotCard>,
     onSpreadSelected: (SpreadType) -> Unit,
     onCardSelected: (String) -> Unit,
     onCardRemoved: (String) -> Unit,
     onRandomSelection: () -> Unit,
+    onShuffleDeck: () -> Unit,
+    onResetDeck: () -> Unit,
     onRunReading: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier
@@ -56,8 +59,11 @@ fun HomeScreen(
     val deckDialog = remember { mutableStateOf(false) }
     if (deckDialog.value) {
         DeckPickerDialog(
-            cards = catalog,
-            onSelect = { onCardSelected(it); deckDialog.value = false },
+            deck = state.deckOrder,
+            selectedIds = state.selectedCards.map { it.id }.toSet(),
+            onSelect = { onCardSelected(it) },
+            onShuffle = onShuffleDeck,
+            onReset = onResetDeck,
             onDismiss = { deckDialog.value = false }
         )
     }
@@ -202,41 +208,76 @@ private fun CardSlots(
 }
 
 @Composable
-private fun DeckPickerDialog(cards: List<TarotCard>, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
+private fun DeckPickerDialog(
+    deck: List<TarotCard>,
+    selectedIds: Set<String>,
+    onSelect: (String) -> Unit,
+    onShuffle: () -> Unit,
+    onReset: () -> Unit,
+    onDismiss: () -> Unit
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Elige una carta", color = MaterialTheme.colorScheme.onSurface) },
+        title = { Text("Elige tus cartas", color = MaterialTheme.colorScheme.onSurface) },
         text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 400.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                cards.forEach { card ->
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(card.id) },
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 2.dp
-                    ) {
-                        Box(modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp)) {
-                            Text(
-                                text = card.name,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Las cartas están boca abajo y barajadas. Elige sin saber cuál es.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 400.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    deck.chunked(COLUMNS).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { card ->
+                                FaceDownCard(
+                                    isSelected = card.id in selectedIds,
+                                    onClick = { onSelect(card.id) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            repeat(COLUMNS - row.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
                         }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cerrar", color = MaterialTheme.colorScheme.primary)
+            TextButton(onClick = onShuffle) {
+                Text("Barajar", color = MaterialTheme.colorScheme.primary)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onReset) {
+                Text("Reiniciar", color = MaterialTheme.colorScheme.outline)
             }
         }
     )
+}
+
+@Composable
+private fun FaceDownCard(isSelected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier
+            .height(84.dp)
+            .clickable(enabled = !isSelected, onClick = onClick),
+        shape = MaterialTheme.shapes.small,
+        color = if (isSelected) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
+        tonalElevation = if (isSelected) 0.dp else 4.dp
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = if (isSelected) "✓" else "✦",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onPrimary
+            )
+        }
+    }
 }

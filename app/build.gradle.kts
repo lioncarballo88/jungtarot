@@ -24,7 +24,14 @@ android {
         val localProps = Properties()
         val localPropsFile = rootProject.file("local.properties")
         if (localPropsFile.exists()) localProps.load(localPropsFile.inputStream())
-        buildConfigField("String", "GEMINI_API_KEY", "\"${localProps["gemini.api.key"]}\"")
+        val backendUrl = localProps.getProperty("backend.url").orEmpty()
+        val supabaseUrl = localProps.getProperty("supabase.url").orEmpty()
+        val supabaseAnonKey = localProps.getProperty("supabase.anon.key").orEmpty()
+        val googleWebClientId = localProps.getProperty("google.web.client.id").orEmpty()
+        buildConfigField("String", "BACKEND_URL", "\"$backendUrl\"")
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
     }
 
     // Optional: Configure signing for release builds
@@ -65,7 +72,6 @@ android {
             // signingConfig = signingConfigs.getByName("release")
         }
         debug {
-            applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
     }
@@ -107,23 +113,25 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-core")
     
     // Lifecycle and ViewModel
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.6.2")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.6.2")
 
-    // Gemini
-    implementation("com.google.ai.client.generativeai:generativeai:0.9.0")
+    // Backend calls (Supabase Edge Function proxy)
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // Google Sign-In (Credential Manager)
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
     // Navigation
     implementation("androidx.navigation:navigation-compose:2.7.6")
     
     // Testing dependencies
     testImplementation("junit:junit:4.13.2")
-    androidTestImplementation("androidx.test.ext:junit:1.1.5")
-    androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
-    androidTestImplementation(platform("androidx.compose:compose-bom:2023.10.01"))
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     
     // Debug dependencies
     debugImplementation("androidx.compose.ui:ui-tooling")
