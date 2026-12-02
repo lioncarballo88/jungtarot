@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
                     }
                     else -> TarotApp(
                         accessToken = session.accessToken,
+                        tokenProvider = authRepository::freshAccessToken,
                         onSignOut = authViewModel::signOut
                     )
                 }
@@ -72,9 +73,19 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun TarotApp(accessToken: String, onSignOut: () -> Unit) {
+private fun TarotApp(
+    accessToken: String,
+    tokenProvider: suspend () -> String?,
+    onSignOut: () -> Unit
+) {
     val navController = rememberNavController()
-    val viewModel: HomeViewModel = viewModel()
+    val viewModel: HomeViewModel = viewModel(
+        factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                HomeViewModel(tokenProvider = tokenProvider) as T
+        }
+    )
     val state by viewModel.state.collectAsState()
     val currentReading = viewModel.currentReading.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }

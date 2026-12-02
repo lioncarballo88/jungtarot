@@ -83,6 +83,21 @@ class AuthRepository(context: Context) {
         clearSession()
     }
 
+    /** Returns a usable access token, refreshing it when it is about to expire. */
+    suspend fun freshAccessToken(): String? = withContext(Dispatchers.IO) {
+        val accessToken = prefs.getString(KEY_ACCESS, null) ?: return@withContext null
+        if (isTokenValid(accessToken)) return@withContext accessToken
+
+        val refreshToken = prefs.getString(KEY_REFRESH, null) ?: return@withContext null
+        runCatching { refreshSession(refreshToken) }
+            .getOrElse {
+                Log.w(TAG, "No se pudo refrescar la sesión", it)
+                clearSession()
+                null
+            }
+            ?.accessToken
+    }
+
     private suspend fun requestGoogleIdToken(activityContext: Context): String {
         val googleIdOption = GetGoogleIdOption.Builder()
             .setFilterByAuthorizedAccounts(false)

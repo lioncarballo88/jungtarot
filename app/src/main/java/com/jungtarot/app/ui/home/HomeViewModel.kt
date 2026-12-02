@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.jungtarot.app.data.SpreadType
 import com.jungtarot.app.data.TarotCard
 import com.jungtarot.app.data.TarotRepository
+import com.jungtarot.app.domain.ReadingApiService
 import com.jungtarot.app.domain.ReadingEngine
 import com.jungtarot.app.domain.ReadingRequest
 import com.jungtarot.app.domain.TarotReading
@@ -28,9 +29,10 @@ data class HomeUiState(
 }
 
 class HomeViewModel(
-    private val repository: TarotRepository = TarotRepository()
+    private val repository: TarotRepository = TarotRepository(),
+    tokenProvider: suspend () -> String? = { null }
 ) : ViewModel() {
-    private val readingEngine = ReadingEngine(repository)
+    private val readingEngine = ReadingEngine(repository, ReadingApiService(tokenProvider = tokenProvider))
 
     private val _state = MutableStateFlow(HomeUiState(deckOrder = repository.getAllCards().shuffled()))
     val state: StateFlow<HomeUiState> = _state

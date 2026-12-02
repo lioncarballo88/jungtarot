@@ -9,6 +9,7 @@
 
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions'
 const MODEL = 'deepseek-flash'
+// Informational only: the real limit is enforced inside the claim_reading SQL function.
 const FREE_READINGS = 1
 
 const CORS_HEADERS = {
@@ -158,7 +159,6 @@ async function claimReading(userId: string, spreadType: string): Promise<number 
     body: JSON.stringify({
       p_user_id: userId,
       p_spread_type: spreadType,
-      p_free_limit: FREE_READINGS,
     }),
   })
   if (!response.ok) throw new Error(`claim_reading failed: ${response.status}`)
@@ -206,7 +206,7 @@ function parseRequest(raw: unknown): ReadingRequest | string {
   const body = raw as Record<string, unknown>
 
   const spreadType = body.spreadType
-  if (typeof spreadType !== 'string' || !(spreadType in SPREADS)) return 'invalid_spread'
+  if (typeof spreadType !== 'string' || !Object.hasOwn(SPREADS, spreadType)) return 'invalid_spread'
 
   const cardIds = body.cardIds
   if (!Array.isArray(cardIds) || cardIds.some((id) => typeof id !== 'string')) return 'invalid_cards'
@@ -214,7 +214,7 @@ function parseRequest(raw: unknown): ReadingRequest | string {
   const spread = SPREADS[spreadType]
   if (cardIds.length !== spread.count) return 'invalid_cards'
   if (new Set(cardIds).size !== cardIds.length) return 'invalid_cards'
-  if (cardIds.some((id) => !(id in CARD_NAMES))) return 'invalid_cards'
+  if (cardIds.some((id) => !Object.hasOwn(CARD_NAMES, id))) return 'invalid_cards'
 
   return { spreadType, cardIds: cardIds as string[] }
 }

@@ -58,11 +58,11 @@ create trigger on_auth_user_created
 -- Atomically claim a reading slot.
 -- Serializes concurrent requests per user by locking the entitlements row, so two
 -- simultaneous requests can never both pass the quota check.
+-- The free limit is a constant here on purpose: callers must not be able to raise it.
 -- Returns the new reading id, or NULL when the free quota is exhausted.
 create or replace function public.claim_reading(
     p_user_id uuid,
-    p_spread_type text,
-    p_free_limit int
+    p_spread_type text
 )
 returns bigint
 language plpgsql
@@ -70,6 +70,7 @@ security definer
 set search_path = public
 as $$
 declare
+    v_free_limit constant int := 1;
     v_plan text;
     v_expires timestamptz;
     v_used int;
@@ -88,7 +89,7 @@ begin
         from public.readings
         where user_id = p_user_id and status <> 'failed';
 
-        if v_used >= p_free_limit then
+        if v_used >= v_free_limit then
             return null;
         end if;
     end if;
@@ -100,6 +101,18 @@ begin
     return v_id;
 end;
 $$;
+
+-- Only the backend (service role) may claim readings. Without this, any authenticated
+-- user could call the RPC with someone else's id and burn their free quota.
+revoke all on function public.claim_reading(uuid, text) from public;
+revoke all on function public.claim_reading(uuid, text) from anon;
+revoke all on function public.claim_reading(uuid, text) from authenticated;
+grant execute on function public.claim_reading(uuid, text) to service_role;
+
+-- handle_new_user is trigger-only; keep it off the public API surface as well.
+revoke all on function public.handle_new_user() from public;
+revoke all on function public.handle_new_user() from anon;
+revoke all on function public.handle_new_user() from authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.entitlements enable row level security;

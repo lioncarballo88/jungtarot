@@ -5,8 +5,7 @@ import com.jungtarot.app.data.TarotRepository
 class ReadingEngine(
     private val repository: TarotRepository,
     private val aiService: ReadingApiService = ReadingApiService()
-) {
-    suspend fun run(request: ReadingRequest): Result<TarotReading> {
+) {    suspend fun run(request: ReadingRequest): Result<TarotReading> {
         if (request.cardIds.size != request.spreadType.cardCount) {
             return Result.failure(ReadingError.InvalidSpreadSize())
         }

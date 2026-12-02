@@ -23,7 +23,9 @@ import java.util.concurrent.TimeUnit
  * Only the spread type and card ids are sent: the client cannot inject free-form text.
  */
 class ReadingApiService(
-    private val client: OkHttpClient = defaultClient()
+    private val client: OkHttpClient = defaultClient(),
+    /** Supplies a valid access token; used to recover from an expired token (401). */
+    private val tokenProvider: suspend () -> String? = { null }
 ) {
 
     suspend fun generateReading(
@@ -33,7 +35,14 @@ class ReadingApiService(
     ): ReadingResult {
         return try {
             retryWithExponentialBackoff(maxRetries = 3) {
-                requestReading(spreadType, cardIds, accessToken)
+                try {
+                    requestReading(spreadType, cardIds, accessToken)
+                } catch (e: ApiException) {
+                    // The token can expire while the app stays open: refresh once and retry.
+                    if (e.status != 401) throw e
+                    val refreshed = tokenProvider() ?: throw e
+                    requestReading(spreadType, cardIds, refreshed)
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error después de todos los reintentos", e)
