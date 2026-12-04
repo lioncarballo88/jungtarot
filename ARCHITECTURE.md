@@ -95,7 +95,13 @@ State is split into two `StateFlow`s intentionally:
 
 **`ResultScreen`** reads directly from `currentReading` StateFlow, not from the navigation event. This means the screen survives configuration changes and back-stack restoration correctly.
 
-**Navigation** uses Navigation Compose with two routes (`home`, `result`). The `NavController` lives in `MainActivity` alongside the `ViewModel`, ensuring both share the same lifecycle scope.
+**Secondary screens** (`more`, `about`, `privacy`, `licenses`) are stateless composables that share `ScreenTopBar` for the back arrow. Their copy lives in `ui/legal/LegalText.kt`, so the disclaimer is written once and reused by the result screen and About.
+
+**Theme.** Every visual token lives in `TarotPalette` and is mapped to `darkColorScheme`/`lightColorScheme`: deep-black surfaces, engraved-gold `primary`, a 40 % gold `outline` for hairlines and warm ivory text. `outline` is a border token — secondary text uses `onSurfaceVariant`. Titles and card names are serif; body copy and buttons stay sans.
+
+**Card artwork** is loaded from `assets/cards` by `rememberCardArtwork(cardId)`, which decodes the WebP with `BitmapFactory` and keeps the `ImageBitmap` in `remember`. If an asset is missing the UI falls back to a text tile, so a reading never fails because of an image.
+
+**Navigation** uses Navigation Compose with six routes (`home`, `result`, `more`, `about`, `privacy`, `licenses`). The `NavController` lives in `MainActivity` alongside the `ViewModel`, ensuring both share the same lifecycle scope. Secondary screens hang off a single `Más` entry point, so the home screen gains one access point instead of four.
 
 ---
 
@@ -109,3 +115,6 @@ StateFlow integrates naturally with Kotlin coroutines and Compose's `collectAsSt
 
 **Why is the AI prompt in the domain layer, not a resource file?**
 The system prompt is tightly coupled to the domain logic (it references specific archetypes and interpretation rules). Keeping it in `ReadingApiService` makes it easier to version and test alongside the service that uses it.
+
+**Why no image-loading library?**
+The app ships 22 fixed assets and shows at most seven at once, so Coil or Glide would add a dependency, a cache and a background pipeline for no real benefit. `BitmapFactory` inside `remember` is enough and keeps the APK free of extra libraries.
