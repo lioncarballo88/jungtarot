@@ -63,7 +63,7 @@ private fun MoreItem(title: String, subtitle: String, onClick: () -> Unit) {
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

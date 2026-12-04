@@ -110,7 +110,7 @@ fun AboutScreen(
             Text(
                 text = "Versión ${BuildConfig.VERSION_NAME}",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Surface(
@@ -131,7 +131,7 @@ fun AboutScreen(
                     Text(
                         text = LegalText.BLACK_PIXEL_TAGLINE,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -146,7 +146,7 @@ fun AboutScreen(
             Text(
                 text = "Legal",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             LinkRow("Aviso de privacidad", null, onOpenPrivacy)
             LinkRow("Licencias de código abierto", null, onOpenLicenses)
@@ -154,17 +154,17 @@ fun AboutScreen(
             Text(
                 text = LegalText.DISCLAIMER,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = LegalText.NO_AFFILIATION,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = "Este proyecto se distribuye bajo licencia MIT.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             if (state.isDeletingAccount) {
@@ -223,7 +223,7 @@ private fun LinkRow(label: String, value: String?, onClick: () -> Unit) {
                 Text(
                     text = value,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

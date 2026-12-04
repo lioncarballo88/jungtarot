@@ -48,7 +48,7 @@ fun LoginScreen(
             Text(
                 text = "Vía Jodorowsky · Jung",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(40.dp))
             Text(
@@ -88,7 +88,7 @@ fun LoginScreen(
             Text(
                 text = "Tu primera lectura es gratuita.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

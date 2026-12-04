@@ -74,11 +74,17 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         Text(
                             text = entry.license,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
+            Text(
+                text = "Imágenes de las cartas: Tarot de Marseille de Nicolas Conver (1760), " +
+                    "dominio público, vía Wikimedia Commons",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
