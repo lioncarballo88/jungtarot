@@ -98,3 +98,8 @@ lint/tmp/
 *.swo
 *.bak
 *.orig
+
+# Design delivery material: the assets the app ships are copied into
+# app/src/main/assets/cards and app/src/main/res, so the raw drop is not tracked.
+/diseno/
+/PROMPT-FASE-DISENO-UI.md
