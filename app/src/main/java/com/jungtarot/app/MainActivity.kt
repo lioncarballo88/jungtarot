@@ -23,16 +23,25 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.jungtarot.app.auth.AuthRepository
+import com.jungtarot.app.ui.about.AboutScreen
+import com.jungtarot.app.ui.about.AboutViewModel
+import com.jungtarot.app.ui.about.LicensesScreen
+import com.jungtarot.app.ui.about.PrivacyScreen
 import com.jungtarot.app.ui.auth.AuthViewModel
 import com.jungtarot.app.ui.auth.LoginScreen
 import com.jungtarot.app.ui.home.HomeEvent
 import com.jungtarot.app.ui.home.HomeScreen
 import com.jungtarot.app.ui.home.HomeViewModel
+import com.jungtarot.app.ui.more.MoreScreen
 import com.jungtarot.app.ui.result.ResultScreen
 import com.jungtarot.app.ui.theme.TarotTheme
 
 private const val ROUTE_HOME = "home"
 private const val ROUTE_RESULT = "result"
+private const val ROUTE_MORE = "more"
+private const val ROUTE_ABOUT = "about"
+private const val ROUTE_PRIVACY = "privacy"
+private const val ROUTE_LICENSES = "licenses"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -110,6 +119,7 @@ private fun TarotApp(
                 onShuffleDeck = viewModel::onShuffleDeck,
                 onResetDeck = viewModel::onResetDeck,
                 onRunReading = { viewModel.runReading(accessToken) },
+                onOpenMore = { navController.navigate(ROUTE_MORE) },
                 onSignOut = onSignOut,
                 snackbarHostState = snackbarHostState
             )
@@ -122,6 +132,40 @@ private fun TarotApp(
                     onRestart = { navController.popBackStack() }
                 )
             }
+        }
+        composable(ROUTE_MORE) {
+            MoreScreen(
+                onBack = { navController.popBackStack() },
+                onOpenAbout = { navController.navigate(ROUTE_ABOUT) }
+            )
+        }
+        composable(ROUTE_ABOUT) {
+            val aboutViewModel: AboutViewModel = viewModel(
+                factory = object : ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                        AboutViewModel(tokenProvider = tokenProvider) as T
+                }
+            )
+            val aboutState by aboutViewModel.state.collectAsState()
+
+            LaunchedEffect(aboutState.accountDeleted) {
+                if (aboutState.accountDeleted) onSignOut()
+            }
+
+            AboutScreen(
+                state = aboutState,
+                onBack = { navController.popBackStack() },
+                onOpenPrivacy = { navController.navigate(ROUTE_PRIVACY) },
+                onOpenLicenses = { navController.navigate(ROUTE_LICENSES) },
+                onDeleteAccount = aboutViewModel::deleteAccount
+            )
+        }
+        composable(ROUTE_PRIVACY) {
+            PrivacyScreen(onBack = { navController.popBackStack() })
+        }
+        composable(ROUTE_LICENSES) {
+            LicensesScreen(onBack = { navController.popBackStack() })
         }
     }
 }

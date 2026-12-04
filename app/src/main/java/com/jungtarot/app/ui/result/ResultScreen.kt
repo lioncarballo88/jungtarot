@@ -19,8 +19,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jungtarot.app.domain.TarotReading
+import com.jungtarot.app.ui.legal.LegalText
 
 @Composable
 fun ResultScreen(reading: TarotReading, onRestart: () -> Unit, modifier: Modifier = Modifier) {
@@ -60,6 +62,14 @@ fun ResultScreen(reading: TarotReading, onRestart: () -> Unit, modifier: Modifie
                     modifier = Modifier.padding(20.dp)
                 )
             }
+
+            Text(
+                text = LegalText.DISCLAIMER,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             Spacer(modifier = Modifier.height(80.dp))
         }

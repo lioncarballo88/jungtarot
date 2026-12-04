@@ -150,6 +150,7 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 ## Acknowledgments
 
+- Creada por **Black Pixel** — diseño web, apps y soluciones digitales en Tres Valles, Veracruz.
 - *La Vía del Tarot* — Alejandro Jodorowsky & Marianne Costa
 - *Jung and Tarot: An Archetypal Journey* — Sallie Nichols
 - Carl Jung's analytical psychology framework

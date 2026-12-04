@@ -53,6 +53,7 @@ fun HomeScreen(
     onShuffleDeck: () -> Unit,
     onResetDeck: () -> Unit,
     onRunReading: () -> Unit,
+    onOpenMore: () -> Unit,
     onSignOut: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier
@@ -84,8 +85,13 @@ fun HomeScreen(
                         Text("Tarot de Individuación", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
                         Text("Vía Jodorowsky · Jung", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                     }
-                    TextButton(onClick = onSignOut) {
-                        Text("Salir", color = MaterialTheme.colorScheme.outline)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = onOpenMore) {
+                            Text("Más", color = MaterialTheme.colorScheme.primary)
+                        }
+                        TextButton(onClick = onSignOut) {
+                            Text("Salir", color = MaterialTheme.colorScheme.outline)
+                        }
                     }
                 }
             }
@@ -141,6 +147,12 @@ fun HomeScreen(
             }
 
             PrimaryButton(text = "Consultar el oráculo", enabled = state.canRunReading, onClick = onRunReading)
+
+            Text(
+                text = "por Black Pixel",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
         }
     }
 }
