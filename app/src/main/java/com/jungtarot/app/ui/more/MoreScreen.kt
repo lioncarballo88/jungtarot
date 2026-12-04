@@ -20,6 +20,7 @@ import com.jungtarot.app.ui.components.ScreenTopBar
 @Composable
 fun MoreScreen(
     onBack: () -> Unit,
+    onOpenBlog: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -36,7 +37,12 @@ fun MoreScreen(
                 .padding(horizontal = 20.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Blog, bitácora y feedback se añaden en las fases B, C y D.
+            // La bitácora y el feedback se añaden en las fases C y D.
+            MoreItem(
+                title = "Blog",
+                subtitle = "Tarot, símbolos y psicología junguiana",
+                onClick = onOpenBlog
+            )
             MoreItem(
                 title = "Acerca de",
                 subtitle = "Créditos, privacidad y licencias",
