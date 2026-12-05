@@ -139,7 +139,11 @@ private fun TarotApp(
             if (reading != null) {
                 ResultScreen(
                     reading = reading,
-                    onRestart = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    onRestart = {
+                        viewModel.onResetDeck()
+                        navController.popBackStack()
+                    }
                 )
             }
         }

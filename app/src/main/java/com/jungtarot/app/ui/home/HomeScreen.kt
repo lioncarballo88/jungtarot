@@ -79,7 +79,11 @@ fun HomeScreen(
         DeckPickerDialog(
             deck = state.deckOrder,
             selectedIds = state.selectedCards.map { it.id }.toSet(),
-            onSelect = { onCardSelected(it) },
+            onSelect = { cardId ->
+                onCardSelected(cardId)
+                // Close the picker as soon as the spread is complete
+                if (state.selectedCards.size + 1 >= state.spreadType.cardCount) deckDialog.value = false
+            },
             onShuffle = onShuffleDeck,
             onReset = onResetDeck,
             onDismiss = { deckDialog.value = false }
@@ -288,7 +292,22 @@ private fun DeckPickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Elige tus cartas", color = MaterialTheme.colorScheme.onSurface) },
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Elige tus cartas", color = MaterialTheme.colorScheme.onSurface)
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "Cerrar",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
