@@ -29,6 +29,7 @@ import com.jungtarot.app.ui.about.AboutScreen
 import com.jungtarot.app.ui.about.AboutViewModel
 import com.jungtarot.app.ui.about.LicensesScreen
 import com.jungtarot.app.ui.about.PrivacyScreen
+import com.jungtarot.app.ui.auth.AuthUiState
 import com.jungtarot.app.ui.auth.AuthViewModel
 import com.jungtarot.app.ui.auth.LoginScreen
 import com.jungtarot.app.ui.blog.ArticleScreen
@@ -45,6 +46,7 @@ import com.jungtarot.app.ui.theme.TarotTheme
 private const val ROUTE_HOME = "home"
 private const val ROUTE_RESULT = "result"
 private const val ROUTE_MORE = "more"
+private const val ROUTE_LOGIN = "login"
 private const val ROUTE_BLOG = "blog"
 private const val ROUTE_ARTICLE = "article/{slug}"
 private const val ROUTE_ABOUT = "about"
@@ -78,7 +80,10 @@ class MainActivity : ComponentActivity() {
                     }
                     session == null -> {
                         val context = LocalContext.current
-                        LoginScreen(state = authState, onSignIn = { authViewModel.signIn(context) })
+                        PublicNavHost(
+                            onSignIn = { authViewModel.signIn(context) },
+                            authState = authState
+                        )
                     }
                     else -> TarotApp(
                         accessToken = session.accessToken,
@@ -87,6 +92,61 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PublicNavHost(
+    authState: AuthUiState,
+    onSignIn: () -> Unit
+) {
+    val navController = rememberNavController()
+
+    NavHost(navController = navController, startDestination = ROUTE_LOGIN) {
+        composable(ROUTE_LOGIN) {
+            LoginScreen(
+                state = authState,
+                onSignIn = onSignIn,
+                onOpenBlog = { navController.navigate(ROUTE_BLOG) }
+            )
+        }
+        composable(ROUTE_BLOG) {
+            val blogViewModel: BlogViewModel = viewModel(
+                factory = object : ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                        BlogViewModel() as T
+                }
+            )
+            val blogState by blogViewModel.state.collectAsState()
+
+            BlogScreen(
+                state = blogState,
+                onBack = { navController.popBackStack() },
+                onOpenArticle = { slug -> navController.navigate(articleRoute(slug)) },
+                onRetry = blogViewModel::load
+            )
+        }
+        composable(
+            route = ROUTE_ARTICLE,
+            arguments = listOf(navArgument("slug") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val slug = backStackEntry.arguments?.getString("slug").orEmpty()
+            val articleViewModel: ArticleViewModel = viewModel(
+                factory = object : ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                        ArticleViewModel(slug = slug) as T
+                }
+            )
+            val articleState by articleViewModel.state.collectAsState()
+
+            ArticleScreen(
+                state = articleState,
+                onBack = { navController.popBackStack() },
+                onRetry = articleViewModel::load
+            )
         }
     }
 }
