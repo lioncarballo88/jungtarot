@@ -21,6 +21,7 @@ An Android app for tarot readings interpreted through the lens of Alejandro Jodo
 - **Spanish UI**: Designed for Spanish-speaking users
 - **Engraved gold identity**: deep-black and gold theme, serif titles, custom adaptive icon and the delivered card back; light theme included
 - **About, Privacy and Licenses** screens, plus **in-app account deletion** (Google Play requirement)
+- **Public blog**: eight articles on tarot, symbols and Jungian psychology, readable from the login screen without an account
 
 ---
 
@@ -54,12 +55,15 @@ app/src/main/java/com/jungtarot/app/
 │   ├── TarotCard.kt          # Data models + SpreadType enum
 │   └── TarotRepository.kt    # 22 Major Arcana + Spanish name map
 ├── domain/
+│   ├── BlogApiService.kt     # Public articles from PostgREST (anon key)
+│   ├── BlogModels.kt         # Article model
 │   ├── ReadingApiService.kt  # Calls the backend proxy + retry logic
 │   ├── ReadingEngine.kt      # Orchestrates reading generation
 │   └── ReadingModels.kt      # Domain models (ReadingRequest, TarotReading)
 └── ui/
     ├── about/                # About, Privacy, Licenses + account deletion
     ├── auth/                 # LoginScreen, AuthViewModel
+    ├── blog/                 # Blog list, article reader, Markdown parser
     ├── components/           # PrimaryButton, ScreenTopBar, card artwork loader
     ├── home/                 # Main screen: spread selector + card picker
     ├── legal/                # Shared legal copy (disclaimer, credits)

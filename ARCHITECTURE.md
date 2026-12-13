@@ -101,7 +101,9 @@ State is split into two `StateFlow`s intentionally:
 
 **Card artwork** is loaded from `assets/cards` by `rememberCardArtwork(cardId)`, which decodes the WebP with `BitmapFactory` and keeps the `ImageBitmap` in `remember`. If an asset is missing the UI falls back to a text tile, so a reading never fails because of an image.
 
-**Navigation** uses Navigation Compose with six routes (`home`, `result`, `more`, `about`, `privacy`, `licenses`). The `NavController` lives in `MainActivity` alongside the `ViewModel`, ensuring both share the same lifecycle scope. Secondary screens hang off a single `Más` entry point, so the home screen gains one access point instead of four.
+**Navigation** uses Navigation Compose. While signed in, `TarotApp` hosts eight routes (`home`, `result`, `more`, `blog`, `article/{slug}`, `about`, `privacy`, `licenses`); the `NavController` lives in `MainActivity` alongside the `ViewModel`, ensuring both share the same lifecycle scope. Secondary screens hang off a single `Más` entry point, so the home screen gains one access point instead of four.
+
+**Public blog.** The blog is public content, so it must not depend on a session. When there is no session, `PublicNavHost` replaces the login screen with its own small graph (`login`, `blog`, `article/{slug}`), and the login screen links to it. Both graphs reuse the same `BlogScreen`/`ArticleScreen`, but the public one builds `BlogViewModel`/`ArticleViewModel` without a `tokenProvider`: `BlogApiService` reads published rows from PostgREST with the anon key alone, and RLS only exposes `published = true`. The article body is rendered by a minimal Markdown parser (`ui/blog/Markdown.kt`) that supports `##` headings, `-` lists, `**bold**` and `*italic*` — no new dependency.
 
 ---
 

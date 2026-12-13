@@ -39,6 +39,17 @@ This creates `profiles`, `entitlements` and `readings` with Row Level Security s
 
 > Safe to re-run on an existing project: it upgrades the schema in place (adds `readings.status` and `claim_reading`).
 
+Then paste and run
+[`supabase/migrations/20261204000000_articles.sql`](supabase/migrations/20261204000000_articles.sql).
+
+This creates the public `articles` table for the in-app blog: RLS allows anyone (anon or
+signed-in) to read only `published = true` rows, and writes happen only from the SQL editor
+or with the service role. It also seeds the eight initial articles, so it is safe to re-run
+(`on conflict (slug) do nothing`).
+
+> The blog is public: the app reads it with the anon key alone, so it works even on the
+> login screen without a session.
+
 ## 3. Store the DeepSeek key as a secret
 
 **Dashboard → Edge Functions → Secrets** → add:
@@ -172,5 +183,6 @@ Son formularios de consola, no código:
 | `supabase/functions/generate-reading/index.ts` | Auth check, quota, DeepSeek proxy, usage recording |
 | `supabase/functions/delete-account/index.ts` | Validates the JWT and deletes the auth user (Play requirement) |
 | `supabase/migrations/20261202000000_usage_and_entitlements.sql` | Tables, trigger and RLS policies |
+| `supabase/migrations/20261204000000_articles.sql` | Public `articles` table for the blog (RLS + seed) |
 | `supabase/config.toml` | Function config (`verify_jwt = false`) |
 | `.env.example` | Local secrets template for `supabase functions serve` |
