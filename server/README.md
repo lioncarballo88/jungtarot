@@ -39,6 +39,17 @@ This creates `profiles`, `entitlements` and `readings` with Row Level Security s
 
 > Safe to re-run on an existing project: it upgrades the schema in place (adds `readings.status` and `claim_reading`).
 
+Then paste and run
+[`supabase/migrations/20261204000000_articles.sql`](supabase/migrations/20261204000000_articles.sql).
+
+This creates the public `articles` table for the in-app blog: RLS allows anyone (anon or
+signed-in) to read only `published = true` rows, and writes happen only from the SQL editor
+or with the service role. It also seeds the eight initial articles, so it is safe to re-run
+(`on conflict (slug) do nothing`).
+
+> The blog is public: the app reads it with the anon key alone, so it works even on the
+> login screen without a session.
+
 ## 3. Store the DeepSeek key as a secret
 
 **Dashboard → Edge Functions → Secrets** → add:
@@ -143,11 +154,35 @@ Setup:
 3. Put the **Web** client ID in `local.properties` as `google.web.client.id`.
 4. Add your Google account under **Audience → Test users** while the app is unverified.
 
+## 9. Eliminar cuenta (requisito de Google Play)
+
+`supabase/functions/delete-account` borra la cuenta del usuario que llama. La función valida el
+JWT contra Supabase Auth y elimina el usuario de `auth.users` con el service role; las filas de
+`profiles`, `entitlements`, `readings`, `journal_entries` y `feedback` caen por `on delete cascade`.
+
+Despliegue (igual que `generate-reading`, con **Verify JWT off**):
+
+- **Dashboard:** *Edge Functions → Deploy a new function → Via Editor*, nombre `delete-account`,
+  pega `supabase/functions/delete-account/index.ts` y despliega.
+- **CLI:** `supabase functions deploy delete-account --no-verify-jwt`
+
+### Pendientes del dueño en Google Play Console
+
+Son formularios de consola, no código:
+
+- **Formulario de seguridad de datos:** declarar cuenta de Google (nombre y correo), lecturas,
+  bitácora y feedback.
+- **Cuestionario de clasificación de contenido.**
+- **URL pública del Aviso de Privacidad.**
+- **URL web de eliminación de cuenta/datos** (obligatoria además del borrado in-app).
+
 ## Files
 
 | Path | Purpose |
 |---|---|
 | `supabase/functions/generate-reading/index.ts` | Auth check, quota, DeepSeek proxy, usage recording |
+| `supabase/functions/delete-account/index.ts` | Validates the JWT and deletes the auth user (Play requirement) |
 | `supabase/migrations/20261202000000_usage_and_entitlements.sql` | Tables, trigger and RLS policies |
+| `supabase/migrations/20261204000000_articles.sql` | Public `articles` table for the blog (RLS + seed) |
 | `supabase/config.toml` | Function config (`verify_jwt = false`) |
 | `.env.example` | Local secrets template for `supabase functions serve` |

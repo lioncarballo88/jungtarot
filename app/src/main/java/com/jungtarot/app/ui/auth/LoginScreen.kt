@@ -13,6 +13,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 fun LoginScreen(
     state: AuthUiState,
     onSignIn: () -> Unit,
+    onOpenBlog: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -48,7 +50,7 @@ fun LoginScreen(
             Text(
                 text = "Vía Jodorowsky · Jung",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(40.dp))
             Text(
@@ -88,8 +90,16 @@ fun LoginScreen(
             Text(
                 text = "Tu primera lectura es gratuita.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(onClick = onOpenBlog) {
+                Text(
+                    text = "Leer el blog",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
 }
